@@ -521,9 +521,8 @@ package body Parser is
 
    procedure Parse_Shape
      (Input : String; Local : out Boolean; Thunk : out Boolean);
-   --  Local is set to True if the subprogram is defined in the compilation
-   --  unit. For unresolved subprograms it returns False.
-   --  Format :  shape : ellipse
+   --  A box marks a locally defined subprogram, even when its frame size
+   --  is unknown. An ellipse marks an unresolved subprogram.
    --
    --  Thunk is set to True when the node is a compiler-generated
    --  forwarding thunk or clone (e.g. a C++ complete-object constructor
@@ -2333,16 +2332,17 @@ package body Parser is
    procedure Parse_Shape
      (Input : String; Local : out Boolean; Thunk : out Boolean) is
    begin
-      --  The mark 'ellipse' indicates an external subprogram, i.e., not
-      --  locally defined.
+      Thunk := False;
 
-      Local := Input /= " shape : ellipse";
-
-      --  The mark 'triangle' indicates a compiler-generated forwarding
-      --  thunk or clone: it is locally defined, but its own contribution
-      --  to the stack is limited to the single call it forwards to.
-
-      Thunk := Input = " shape : triangle";
+      if Input = " shape : box" then
+         Local := True;
+      elsif Input = " shape : ellipse" then
+         Local := False;
+      else
+         --  Other shapes are local. Only a triangle marks a thunk.
+         Local := True;
+         Thunk := Input = " shape : triangle";
+      end if;
    end Parse_Shape;
 
    ----------------
